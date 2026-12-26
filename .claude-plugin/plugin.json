@@ -1,6 +1,6 @@
 {
   "name": "cache-saver",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stops you paying twice for a cold prompt cache: cold-resume guard, compact handoffs, smaller tool output, local stats. No model calls of its own.",
   "license": "MIT",
   "userConfig": {
@@ -29,6 +29,12 @@
       "type": "boolean",
       "title": "Reload line",
       "description": "Show a small walking critter above the prompt while a cold cache reloads.",
+      "default": true
+    },
+    "overlay": {
+      "type": "boolean",
+      "title": "T3 Code overlay (Windows)",
+      "description": "Inside T3 Code on Windows, show the reload line in a small click-through window above the typing bar.",
       "default": true
     },
     "trimOutput": {

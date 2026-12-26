@@ -3,7 +3,7 @@ import {
   blockMessage, checkReport, clampHandoff, emptyStats, estimateTokens, fallbackBody, fmtTokens, isAlreadyCut, isLikelyMiss,
   isNoisyCommand, judgeCold, pickContinuation, readNote, redactPatterns, statsReport, trimText, writeNote,
 } from './lib'
-import { band, draw, forget, measure, needsReload, tick } from './band'
+import { announce, band, draw, forget, measure, needsReload, startOverlay, tick } from './band'
 import type { Prompt, Stats, ToolTotal, Ttl, Turn } from './lib'
 
 /** What is remembered per session, in the mod's own store, so it survives a restart. */
@@ -77,6 +77,7 @@ export const register: Register = (on, options) => {
   const trimOn = opt('trimOutput', true)
   const trimAbove = opt('trimAboveChars', 4000)
   const bandOn = opt('reloadLine', true)
+  const overlayOn = opt('overlay', true)
 
   if (bandOn) {
     on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -152,9 +153,14 @@ export const register: Register = (on, options) => {
       try {
         const sid = await $.session.id()
         const now = await $.clock.now()
-        await save($, sid, { ...(await load($, sid)), lastAt: now })
+        const s = await load($, sid)
+        await save($, sid, { ...s, lastAt: now })
+        // A restarted process has no figures of its own yet: the stored ones stand in.
+        band.expiresAt ??= s.expiresAt
+        band.tokens ??= s.ctx
         if (bandOn && needsReload(now)) {
           band.loadingSince = now
+          await announce($, now)
           await tick($)
         }
       } catch {}
@@ -163,7 +169,10 @@ export const register: Register = (on, options) => {
     try {
       let step = await inner.next()
       // The first piece of the reply means the conversation has been read.
-      if (!e.agentId) band.loadingSince = undefined
+      if (!e.agentId) {
+        band.loadingSince = undefined
+        await announce($, 0)
+      }
       while (!step.done) {
         yield step.value
         step = await inner.next()
@@ -172,6 +181,7 @@ export const register: Register = (on, options) => {
     } finally {
       if (bandOn && !e.agentId) {
         band.loadingSince = undefined
+        await announce($, 0)
         try {
           await measure($)
           await tick($)
@@ -304,6 +314,11 @@ export const register: Register = (on, options) => {
       try {
         await measure($)
         await tick($)
+      } catch {}
+    }
+    if (bandOn && overlayOn) {
+      try {
+        await startOverlay($)
       } catch {}
     }
     try {

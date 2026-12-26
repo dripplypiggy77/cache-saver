@@ -77,3 +77,31 @@ test('the critter steps and the bar stays one width', () => {
   expect(critter(0).bar).not.toBe(critter(800).bar)
   for (const ms of [0, 160, 2400, 5000]) expect(critter(ms).bar.length).toBe(16)
 })
+
+test('inside T3 Code on Windows the overlay is started and told when a reload begins and ends', async ($, on) => {
+  const made = world(on)
+  Object.assign(made.w.env, { OS: 'Windows_NT', LOCALAPPDATA: 'C:\\Local', T3CODE_THREAD_ID: 'th' })
+  on('session.start', () => ({ cwd: '/work' }))
+  on('turn.step', async function* ($: unknown, e: any) {
+    await made.clock.sleep(3000)
+    return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage: null }
+  })
+  const signal = () => [...made.w.disk].find(([path]) => path.includes('cache-saver/loading/sess-1.json'))?.[1]
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  expect(made.w.ran.some(argv => argv.join(' ').includes('overlay.ps1'))).toBe(true)
+  await made.clock.advance(2 * HOUR)
+  const pending = $.turn.step({ turnId: 't', index: 0, model: 'claude-test', messageCount: 1 }).next()
+  await made.clock.advance(1000)
+  expect(JSON.parse(signal()!).since).toBeGreaterThan(0)
+  await made.clock.advance(2500)
+  await pending
+  expect(JSON.parse(signal()!).since).toBe(0)
+})
+
+test('outside T3 Code no overlay is started', async ($, on) => {
+  const made = world(on)
+  made.w.env.OS = 'Windows_NT'
+  on('session.start', () => ({ cwd: '/work' }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  expect(made.w.ran.some(argv => argv.join(' ').includes('overlay.ps1'))).toBe(false)
+})

@@ -14,6 +14,9 @@ export type World = {
   git: string
   /** What a tool call answers. */
   tool: any
+  env: Record<string, string>
+  /** Commands the mod ran. */
+  ran: string[][]
 }
 
 export function world(on: any, start: Partial<World['usage']> = {}) {
@@ -25,6 +28,8 @@ export function world(on: any, start: Partial<World['usage']> = {}) {
     broken: new Set(),
     git: ' M src/app.ts\n',
     tool: { result: 'ok' },
+    env: {},
+    ran: [],
   }
   const clock = mock.clock(on, { now: NOW })
   const path = (p: string) => p.replace(/\\/g, '/').replace(/^.*?\/work\//, '')
@@ -52,7 +57,8 @@ export function world(on: any, start: Partial<World['usage']> = {}) {
   stub('fs.exists', e => ({ value: w.disk.has(path(e.path)) }))
   stub('fs.read', e => ({ value: w.disk.get(path(e.path)) ?? '' }))
   stub('fs.write', e => (w.disk.set(path(e.path), e.text), { value: undefined }))
-  stub('process.run', () => ({ value: { exitCode: 0, stdout: w.git, stderr: '' } }))
+  stub('process.run', e => (w.ran.push([...e.argv]), { value: { exitCode: 0, stdout: w.git, stderr: '' } }))
+  stub('env.get', e => ({ value: w.env[e.name] }))
   stub('ui.log', e => (w.logs.push(e.text), { value: undefined }))
   on('prompt.submit', ($: unknown, e: any) => ({ text: e.text }))
   on('turn.complete', () => ({ text: '' }))

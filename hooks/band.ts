@@ -1,4 +1,4 @@
-// The row above the prompt: the cache cooldown, and a pixel critter while a cold cache reloads.
+// The row above the prompt: the cache cooldown, and a small pixel critter while a cold cache reloads.
 // It only reads times Claude Code already reports, and never sends a request.
 import type { EngineInterface } from 'claude-code'
 import { fmtTokens } from './lib'
@@ -17,7 +17,7 @@ let timer: { cancel: () => void } | undefined
 let period = 0
 
 const FRAME_MS = 160
-const TRACK = 28
+const TRACK = 12
 /** Below this a reload is over before the animation says anything. */
 const WORTH_SHOWING = 10_000
 
@@ -59,17 +59,13 @@ export function clock(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
-const BODY = [' ▗▄▄▄▖ ', ' █▄█▄█ ']
-const LEGS = [' ▘▘ ▝▝ ', '  ▌ ▐  ']
+const STEPS = ['▟▀▙', '▜▄▛']
 
-/** The critter walks the track and the bar fills behind it. The wait has no known length, so it goes round. */
-export function sprite(elapsedMs: number, width: number): string[] {
+/** A three-cell critter on a short track, with its trail behind it. The wait has no known length, so it goes round. */
+export function walker(elapsedMs: number): string {
   const frame = Math.floor(elapsedMs / FRAME_MS)
-  const room = Math.max(1, width - BODY[0]!.length)
-  const at = frame % (room + 1)
-  const pad = ' '.repeat(at)
-  const filled = at + 4
-  return [pad + BODY[0], pad + BODY[1], pad + LEGS[frame % 2], '▰'.repeat(filled) + '▱'.repeat(Math.max(0, width - filled))]
+  const at = frame % (TRACK - STEPS[0]!.length + 1)
+  return '▪'.repeat(at) + STEPS[frame % 2] + '·'.repeat(TRACK - at - STEPS[0]!.length)
 }
 
 export function draw($: EngineInterface, e: any, now: number, rest: any): any {
@@ -83,16 +79,11 @@ export function draw($: EngineInterface, e: any, now: number, rest: any): any {
 
   if (band.loadingSince !== undefined) {
     const elapsed = now - band.loadingSince
-    const title = row([text('reloading cache', { color: 'warning', bold: true }), text(`${size} tokens, ${Math.floor(elapsed / 1000)}s`, { dimColor: true })])
-    if (e.props.maxRows < 5) mine = title
-    else {
-      const art = sprite(elapsed, Math.min(TRACK, Math.max(12, e.props.bodyColumns - 2)))
-      mine = Box({
-        flexDirection: 'column',
-        ...(e.surface === 'terminal' ? {} : { mono: true }),
-        children: [title, ...art.map(line => text(line, { color: 'claude' }))],
-      })
-    }
+    mine = row([
+      text(walker(elapsed), { color: 'claude' }),
+      text('reloading cache', { color: 'warning' }),
+      text(`${size} ${Math.floor(elapsed / 1000)}s`, { dimColor: true }),
+    ])
   } else if (now < band.expiresAt!) {
     const left = band.expiresAt! - now
     const cells = Math.min(20, Math.max(1, Math.ceil((left / (band.lifeMs ?? left)) * 20)))

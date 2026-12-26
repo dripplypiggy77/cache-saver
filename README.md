@@ -12,7 +12,7 @@ It runs inside Claude Code. No proxy, no service, no telemetry, no runtime depen
 | **Warm handoff** | `/cache-saver:handoff` writes a handoff under 1,500 tokens. You are reminded at 100k context, then every 50k of growth. |
 | **Free fallback** | After each turn a script saves recent prompts, edited files and `git status`, in case you forget. |
 | **Fresh start** | `/clear`, then `/cache-saver:continue` loads only the latest handoff (or the fallback). |
-| **Cooldown row** | Above the prompt: how long the cache stays warm, in yellow. A small pixel critter walks while a cold cache reloads. Terminal and desktop app only. |
+| **Cooldown row** | Above the prompt: how long the cache stays warm, in yellow. While a cold cache reloads, one small line with a walking pixel critter replaces it. Terminal and desktop app only. |
 | **Smaller output** | Long test, build and log output is shortened. Errors and exit codes stay. The full text is saved locally. |
 | **Stats** | `/cache-saver:stats`: cache reads, writes, uncached input, likely misses, biggest tool results. |
 | **Settings check** | `/cache-saver:check`: cache TTLs, idle compaction, MCP servers, CLAUDE.md size. It changes nothing. |

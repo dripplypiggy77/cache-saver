@@ -1,0 +1,5 @@
+{
+  "name": "cache-saver",
+  "owner": { "name": "cache-saver contributors" },
+  "plugins": [{ "name": "cache-saver", "source": "./" }]
+}

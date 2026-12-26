@@ -1,0 +1,42 @@
+{
+  "name": "cache-saver",
+  "version": "0.1.0",
+  "description": "Stops you paying twice for a cold prompt cache: cold-resume guard, compact handoffs, smaller tool output, local stats. No model calls of its own.",
+  "license": "MIT",
+  "userConfig": {
+    "guardTokens": {
+      "type": "number",
+      "title": "Guard above (tokens)",
+      "description": "A cold send is stopped once only when the context is larger than this.",
+      "default": 50000,
+      "min": 0
+    },
+    "remindAtTokens": {
+      "type": "number",
+      "title": "Remind about a handoff above (tokens)",
+      "description": "Context size from which you are reminded to run /cache-saver:handoff, then once per further step.",
+      "default": 100000,
+      "min": 0
+    },
+    "remindStepTokens": {
+      "type": "number",
+      "title": "Reminder step (tokens)",
+      "description": "How much the context must grow before the next reminder.",
+      "default": 50000,
+      "min": 1000
+    },
+    "trimOutput": {
+      "type": "boolean",
+      "title": "Trim noisy output",
+      "description": "Shorten long test, build and log output. The full text is saved in .cache-saver/output/.",
+      "default": true
+    },
+    "trimAboveChars": {
+      "type": "number",
+      "title": "Trim above (characters)",
+      "description": "Output shorter than this is left alone.",
+      "default": 4000,
+      "min": 1000
+    }
+  }
+}

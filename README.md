@@ -74,6 +74,8 @@ The cache lifetime is Claude Code's own setting (`promptCacheTtl`), not one of t
 
 ## T3 Code overlay (Windows)
 
+![The reload loader](docs/loader.png)
+
 T3 Code cannot show mod UI, so there the loader is a small click-through window (`overlay/overlay.ps1`) above the typing bar. Inside T3 Code the mod starts it with each session. It shows only while a cold cache reloads, with T3 Code in front and the reloading thread open (read from the app's page address), and it closes about a minute after T3 Code does. It reads signal files in `%LOCALAPPDATA%\cache-saver\loading\` and sends nothing.
 
 ```

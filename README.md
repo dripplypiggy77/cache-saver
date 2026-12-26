@@ -74,7 +74,7 @@ The cache lifetime is Claude Code's own setting (`promptCacheTtl`), not one of t
 
 ## T3 Code overlay (Windows)
 
-T3 Code cannot show mod UI, so there the loader is a small click-through window (`overlay/overlay.ps1`) above the typing bar. Inside T3 Code the mod starts it with each session. It shows only while a cold cache reloads and T3 Code is in front, and it closes about a minute after T3 Code does. It reads signal files in `%LOCALAPPDATA%\cache-saver\loading\` and sends nothing.
+T3 Code cannot show mod UI, so there the loader is a small click-through window (`overlay/overlay.ps1`) above the typing bar. Inside T3 Code the mod starts it with each session. It shows only while a cold cache reloads, with T3 Code in front and the reloading thread open (read from the app's page address), and it closes about a minute after T3 Code does. It reads signal files in `%LOCALAPPDATA%\cache-saver\loading\` and sends nothing.
 
 ```
 powershell -ExecutionPolicy Bypass -STA -File overlay\overlay.ps1 -Demo 8   # preview
@@ -101,7 +101,7 @@ Then delete any `.cache-saver/` folders, and `%LOCALAPPDATA%\cache-saver\` if yo
 ## Limitations
 
 - **Where the loader shows.** Mods draw in the `claude` terminal and the desktop app's Code tab. Under `claude -p`, the Agent SDK and apps built on it, the guard and the rest still run but nothing is drawn (T3 Code on Windows has the overlay instead).
-- **The overlay is placed from the window's bottom edge**, not from the typing bar itself, so a tall draft can sit under it; use `-Place` to move it. It cannot tell T3 Code threads apart.
+- **The overlay is placed from the window's bottom edge**, not from the typing bar itself, so a tall draft can sit under it; use `-Place` to move it.
 - **The bar does not show progress.** Claude Code reports no progress for a reload, so the bar just fills and starts over until the reply starts.
 - **"Probably expired" is an estimate.** It uses the expiry Claude Code reports, or idle time against the TTL. The server can drop a cache earlier. A model switch or changed tool list also misses, and the guard does not predict those.
 - **The block is once.** After you send again, it stays quiet until the next cold spell.

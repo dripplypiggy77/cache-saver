@@ -1,6 +1,6 @@
 {
   "name": "cache-saver",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Stops you paying twice for a cold prompt cache: cold-resume guard, compact handoffs, smaller tool output, local stats. No model calls of its own.",
   "license": "MIT",
   "userConfig": {

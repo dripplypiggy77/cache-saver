@@ -45,12 +45,14 @@ export async function measure($: EngineInterface): Promise<void> {
 
 /** Set where the overlay was started: a window over T3 Code, which mods cannot draw in. */
 let signal: string | undefined
+let thread: string | undefined
 let signalled = false
 
 export async function startOverlay($: EngineInterface): Promise<void> {
   const windows = (await $.env.get('OS')) === 'Windows_NT'
   const local = await $.env.get('LOCALAPPDATA')
-  if (!windows || !local || !(await $.env.get('T3CODE_THREAD_ID'))) return
+  thread = await $.env.get('T3CODE_THREAD_ID')
+  if (!windows || !local || !thread) return
   signal = `${local.replace(/\\/g, '/')}/cache-saver/loading/${await $.session.id()}.json`
   // Start-Process detaches it; a second copy exits by itself.
   const launch = `Start-Process powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + $env:CLAUDE_PLUGIN_ROOT + '\\overlay\\overlay.ps1"')`
@@ -62,7 +64,7 @@ export async function announce($: EngineInterface, since: number): Promise<void>
   if (!signal || (!since && !signalled)) return
   signalled = since > 0
   try {
-    await $.fs.write(signal, JSON.stringify({ since, tokens: band.tokens ?? 0 }))
+    await $.fs.write(signal, JSON.stringify({ since, tokens: band.tokens ?? 0, thread }))
   } catch {}
 }
 

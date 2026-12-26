@@ -93,6 +93,7 @@ test('inside T3 Code on Windows the overlay is started and told when a reload be
   const pending = $.turn.step({ turnId: 't', index: 0, model: 'claude-test', messageCount: 1 }).next()
   await made.clock.advance(1000)
   expect(JSON.parse(signal()!).since).toBeGreaterThan(0)
+  expect(JSON.parse(signal()!).thread).toBe('th')
   await made.clock.advance(2500)
   await pending
   expect(JSON.parse(signal()!).since).toBe(0)

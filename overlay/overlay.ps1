@@ -1,6 +1,7 @@
 # The reload loader as a small click-through window over an app that mods cannot draw in (Windows only).
-# cache-saver writes a file per session while a cold cache reloads; this shows the loader while one exists.
-# It reads those files and the app window's position. It sends nothing anywhere.
+# cache-saver writes a file per session while a cold cache reloads. The loader shows only while that session's
+# thread is the one open in the app, and the app is in front. It reads those files, the app window's position and
+# the open thread's address. It sends nothing anywhere.
 #
 #   -Demo 8     show it for 8 seconds, to check the look and place
 #   -Place      drag it where you want it; double-click saves the place and closes
@@ -19,7 +20,7 @@ if (-not $Demo -and -not $Place) {
   if (-not $mine) { exit }
 }
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -49,6 +50,7 @@ if (Test-Path $config) {
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowInTaskbar="False" ShowActivated="False" SizeToContent="WidthAndHeight" ResizeMode="NoResize">
   <Border Background="#F2161616" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,6">
+    <Border.LayoutTransform><ScaleTransform ScaleX="0.72" ScaleY="0.72"/></Border.LayoutTransform>
     <Canvas Name="C" Width="232" Height="28"/>
   </Border>
 </Window>
@@ -100,16 +102,30 @@ $cells = for ($i = 0; $i -lt 16; $i++) {
   $p
 }
 
-function Get-Signal {
+function Get-Signals {
   $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   foreach ($file in [IO.Directory]::GetFiles($signals, '*.json')) {
     try {
       $s = [IO.File]::ReadAllText($file) | ConvertFrom-Json
       # A session that died mid-reload leaves its file behind.
-      if ($now - $s.since -lt 180000) { return $s }
-      Remove-Item $file -Force
+      if ($now - $s.since -lt 180000) { $s } else { Remove-Item $file -Force }
     } catch {}
   }
+}
+# T3 Code's page address ends in the id of the open thread.
+$script:page = $null
+$script:pageOf = [IntPtr]::Zero
+function Get-OpenThread($h) {
+  try {
+    if ($script:pageOf -ne $h -or -not $script:page) {
+      $root = [Windows.Automation.AutomationElement]::FromHandle($h)
+      $isPage = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Document)
+      $script:page = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $isPage)
+      $script:pageOf = $h
+    }
+    $address = $script:page.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value
+    ($address -split '[/?]' | Where-Object { $_ })[-1]
+  } catch { $script:page = $null }
 }
 function Get-AppWindow {
   $h = [Win]::GetForegroundWindow()
@@ -144,6 +160,13 @@ function Set-Place($h) {
   [void][Win]::SetWindowPos($me, [IntPtr](-1), $x, $y, 0, 0, 0x0011)
 }
 
+# Shown unseen first, so it never flashes at Windows' default spot before it is moved.
+function Show-At($h) {
+  if (-not $window.IsVisible) { $window.Opacity = 0; $window.Show() }
+  Set-Place $h
+  $window.Opacity = 1
+}
+
 function Update-Art($tokens, $elapsed) {
   $script:frame++
   for ($i = 0; $i -lt 2; $i++) {
@@ -165,14 +188,23 @@ $timer.Add_Tick({
       if (-not $script:since) { $script:since = $now }
       if ($Demo -and $now - $script:since -gt $Demo * 1000) { $window.Close(); return }
       Update-Art 124000 ($now - $script:since)
+      # A demo keeps to the app too: never over another program.
+      if ($Demo) {
+        $target = Get-AppWindow
+        if ($target) { Show-At $target } elseif ($window.IsVisible) { $window.Hide() }
+      }
       return
     }
-    $signal = Get-Signal
-    $target = if ($signal) { Get-AppWindow }
+    $signal = $null
+    $live = @(Get-Signals)
+    $target = if ($live.Count) { Get-AppWindow }
     if ($target) {
+      $open = Get-OpenThread $target
+      if ($open) { $signal = $live | Where-Object { $_.thread -eq $open } | Select-Object -First 1 }
+    }
+    if ($signal) {
       Update-Art $signal.tokens ($now - $signal.since)
-      if (-not $window.IsVisible) { $window.Show() }
-      Set-Place $target
+      Show-At $target
     } elseif ($window.IsVisible) {
       $window.Hide()
     }
@@ -188,9 +220,9 @@ $window.Add_Closed({ $timer.Stop(); $window.Dispatcher.InvokeShutdown() })
 if ($Demo -or $Place) {
   $target = Find-AppWindow
   if (-not $target) { Write-Error "No window matching '$App' is open." }
-  $window.Show()
-  Set-Place $target
   if ($Place) {
+    $window.Show()
+    Set-Place $target
     $window.Add_MouseLeftButtonDown({ param($s, $e)
       if ($e.ClickCount -ge 2) {
         $r = New-Object Win+Rect; $o = New-Object Win+Rect

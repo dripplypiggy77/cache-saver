@@ -88,7 +88,8 @@ test('inside T3 Code on Windows the overlay is started and told when a reload be
   })
   const signal = () => [...made.w.disk].find(([path]) => path.includes('cache-saver/loading/sess-1.json'))?.[1]
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  expect(made.w.ran.some(argv => argv.join(' ').includes('overlay.ps1'))).toBe(true)
+  // A real folder before it: an unset variable once left the path as \overlay\overlay.ps1.
+  expect(made.w.ran.map(argv => argv.join(' ')).join('\n')).toMatch(/-File "[A-Za-z]:\\[^"]+\\overlay\\overlay\.ps1"/)
   await made.clock.advance(2 * HOUR)
   const pending = $.turn.step({ turnId: 't', index: 0, model: 'claude-test', messageCount: 1 }).next()
   await made.clock.advance(1000)

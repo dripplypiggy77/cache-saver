@@ -54,8 +54,9 @@ export async function startOverlay($: EngineInterface): Promise<void> {
   thread = await $.env.get('T3CODE_THREAD_ID')
   if (!windows || !local || !thread) return
   signal = `${local.replace(/\\/g, '/')}/cache-saver/loading/${await $.session.id()}.json`
-  // Start-Process detaches it; a second copy exits by itself.
-  const launch = `Start-Process powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -STA -ExecutionPolicy Bypass -File "' + $env:CLAUDE_PLUGIN_ROOT + '\\overlay\\overlay.ps1"')`
+  // Start-Process detaches it; a second copy exits by itself. The path goes in a single-quoted PowerShell string.
+  const script = `${$.plugin.root}/overlay/overlay.ps1`.replace(/\//g, '\\').replace(/'/g, "''")
+  const launch = `Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile -STA -ExecutionPolicy Bypass -File "${script}"'`
   await $.process.run(['powershell', '-NoProfile', '-Command', launch], { timeoutMs: 5000 })
 }
 

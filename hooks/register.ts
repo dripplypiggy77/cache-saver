@@ -3,6 +3,7 @@ import {
   blockMessage, checkReport, clampHandoff, emptyStats, estimateTokens, fallbackBody, fmtTokens, isAlreadyCut, isLikelyMiss,
   isNoisyCommand, judgeCold, pickContinuation, readNote, redactPatterns, statsReport, trimText, writeNote,
 } from './lib'
+import { band, draw, forget, measure, needsReload, tick } from './band'
 import type { Prompt, Stats, ToolTotal, Ttl, Turn } from './lib'
 
 /** What is remembered per session, in the mod's own store, so it survives a restart. */
@@ -75,6 +76,18 @@ export const register: Register = (on, options) => {
   const remindStep = opt('remindStepTokens', 50_000)
   const trimOn = opt('trimOutput', true)
   const trimAbove = opt('trimAboveChars', 4000)
+  const bandOn = opt('countdown', true)
+
+  if (bandOn) {
+    on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+      const rest = await next(e)
+      try {
+        return draw($, e, await $.clock.now(), rest)
+      } catch {
+        return rest
+      }
+    })
+  }
 
   // Gathered during a turn and written at its end, so a tool call costs no disk write here.
   let tools: Record<string, ToolTotal> = {}
@@ -138,10 +151,33 @@ export const register: Register = (on, options) => {
     if (!e.agentId) {
       try {
         const sid = await $.session.id()
-        await save($, sid, { ...(await load($, sid)), lastAt: await $.clock.now() })
+        const now = await $.clock.now()
+        await save($, sid, { ...(await load($, sid)), lastAt: now })
+        if (bandOn && needsReload(now)) {
+          band.loadingSince = now
+          await tick($)
+        }
       } catch {}
     }
-    return yield* next(e)
+    const inner = next(e)
+    try {
+      let step = await inner.next()
+      // The first piece of the reply means the conversation has been read.
+      if (!e.agentId) band.loadingSince = undefined
+      while (!step.done) {
+        yield step.value
+        step = await inner.next()
+      }
+      return step.value
+    } finally {
+      if (bandOn && !e.agentId) {
+        band.loadingSince = undefined
+        try {
+          await measure($)
+          await tick($)
+        } catch {}
+      }
+    }
   })
 
   on('turn.complete', async ($, e, next) => {
@@ -224,6 +260,8 @@ export const register: Register = (on, options) => {
         const sid = await $.session.id()
         // 0 reads as "size unknown, do not block" until the next response.
         await save($, sid, { ...(await load($, sid)), ctx: 0, expiresAt: undefined, remindedAt: undefined })
+        forget()
+        await tick($)
       }
     } catch {}
     return result
@@ -233,6 +271,10 @@ export const register: Register = (on, options) => {
   on('classic.SessionStart', async ($, e, next) => {
     const result = await next(e)
     try {
+      if (e.source === 'clear') {
+        forget()
+        await tick($)
+      }
       if ((e.source === 'resume' || e.source === 'fork') && typeof e.seconds_since_last_response === 'number') {
         const sid = await $.session.id()
         const s = await load($, sid)
@@ -245,6 +287,11 @@ export const register: Register = (on, options) => {
           ctx: e.context_tokens ?? s.ctx,
           expiresAt: e.prompt_cache_likely_expired ? now - 1 : undefined,
         })
+        if (bandOn && e.prompt_cache_likely_expired) {
+          band.expiresAt = now - 1
+          band.tokens = e.context_tokens
+          await tick($)
+        }
       }
     } catch {}
     return result
@@ -252,6 +299,13 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     const result = await next(e)
+    // A reload keeps the session, so the countdown picks up where the engine has it.
+    if (bandOn) {
+      try {
+        await measure($)
+        await tick($)
+      } catch {}
+    }
     try {
       const cutoff = (await $.clock.now()) - KEEP_DAYS * 86_400_000
       for (const key of await $.store.keys()) {

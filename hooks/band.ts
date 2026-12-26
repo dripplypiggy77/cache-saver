@@ -1,4 +1,4 @@
-// One line above the prompt, shown only while a cold cache reloads: a small pixel critter walking.
+// Two small rows above the prompt, shown only while a cold cache reloads: a pixel critter and a bar.
 // It only reads times Claude Code already reports, and never sends a request.
 import type { EngineInterface } from 'claude-code'
 import { fmtTokens } from './lib'
@@ -16,7 +16,7 @@ let timer: { cancel: () => void } | undefined
 let period = 0
 
 const FRAME_MS = 160
-const TRACK = 12
+const TRACK = 16
 /** Below this a reload is over before the animation says anything. */
 const WORTH_SHOWING = 10_000
 
@@ -47,28 +47,34 @@ export function forget(): void {
   band.expiresAt = band.tokens = band.loadingSince = undefined
 }
 
-const STEPS = ['▟▀▙', '▜▄▛']
+const HEAD = '█▄█▄█'
+const LEGS = ['▘▘ ▝▝', ' ▌ ▐ ']
 
-/** A three-cell critter on a short track, with its trail behind it. The wait has no known length, so it goes round. */
-export function walker(elapsedMs: number): string {
+/**
+ * Two rows: the critter walking on the spot, with the bar beside its legs.
+ * The wait has no known length, so the bar fills and starts over.
+ */
+export function critter(elapsedMs: number): { head: string; legs: string; bar: string } {
   const frame = Math.floor(elapsedMs / FRAME_MS)
-  const at = frame % (TRACK - STEPS[0]!.length + 1)
-  return '▪'.repeat(at) + STEPS[frame % 2] + '·'.repeat(TRACK - at - STEPS[0]!.length)
+  const filled = (frame % TRACK) + 1
+  return { head: HEAD, legs: LEGS[frame % 2]!, bar: '▰'.repeat(filled) + '▱'.repeat(TRACK - filled) }
 }
 
 export function draw($: EngineInterface, e: any, now: number, rest: any): any {
   if (e.props.hasSurvey || band.loadingSince === undefined) return rest
   const { Box, Text } = $.ui.resolve(e) as any
   const text = (content: string, style: Record<string, unknown>) => Text({ ...style, children: [content] })
+  const row = (children: unknown[]) => Box({ flexDirection: 'row', gap: 1, children })
   const elapsed = now - band.loadingSince
-  const line = Box({
-    flexDirection: 'row',
-    gap: 2,
+  const art = critter(elapsed)
+  const size = band.tokens ? `${fmtTokens(band.tokens)} tokens, ` : ''
+  const loader = Box({
+    flexDirection: 'column',
+    ...(e.surface === 'terminal' ? {} : { mono: true }),
     children: [
-      text(walker(elapsed), { color: 'claude' }),
-      text('reloading cache', { color: 'warning' }),
-      text(`${band.tokens ? fmtTokens(band.tokens) : ''} ${Math.floor(elapsed / 1000)}s`, { dimColor: true }),
+      row([text(art.head, { color: 'claude' }), text('reloading cache', { color: 'warning' }), text(`${size}${Math.floor(elapsed / 1000)}s`, { dimColor: true })]),
+      row([text(art.legs, { color: 'claude' }), text(art.bar, { color: 'claude' })]),
     ],
   })
-  return Box({ flexDirection: 'column', children: [rest, line] })
+  return Box({ flexDirection: 'column', children: [rest, loader] })
 }

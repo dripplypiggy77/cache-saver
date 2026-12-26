@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { HOUR, send, turn, world } from './kit'
-import { walker } from '../hooks/band'
+import { critter } from '../hooks/band'
 
 const SITE = {
   plugin: 'cache-saver',
@@ -58,8 +58,8 @@ test('the critter is on screen while a cold reload is still waiting', async ($, 
   await made.clock.advance(1600)
   const shown = JSON.stringify(await ui.drawn())
   expect(shown).toContain('reloading cache')
-  expect(shown).toContain('120k 1s')
-  expect(shown).toContain('▟▀▙')
+  expect(shown).toContain('120k tokens, 1s')
+  expect(shown).toContain('█▄█▄█')
   await made.clock.advance(1500)
   await pending
   expect(JSON.stringify(await ui.drawn())).not.toContain('reloading cache')
@@ -72,7 +72,8 @@ test('nothing is drawn before there is anything to say', async ($, on) => {
   expect(await seen()).not.toContain('reloading cache')
 })
 
-test('the critter walks a short track on one line', () => {
-  expect(walker(0)).not.toBe(walker(160))
-  for (const ms of [0, 160, 1440, 5000]) expect(walker(ms).length).toBe(12)
+test('the critter steps and the bar stays one width', () => {
+  expect(critter(0).legs).not.toBe(critter(160).legs)
+  expect(critter(0).bar).not.toBe(critter(800).bar)
+  for (const ms of [0, 160, 2400, 5000]) expect(critter(ms).bar.length).toBe(16)
 })

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { HOUR, send, turn, world } from './kit'
-import { clock as fmt, walker } from '../hooks/band'
+import { walker } from '../hooks/band'
 
 const SITE = {
   plugin: 'cache-saver',
@@ -19,18 +19,15 @@ const setup = (on: any) => {
 }
 
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`${surface}: counts down while warm, then says cold`, { timeoutMs: 60_000 }, async ($, on) => {
+  test(`${surface}: nothing is shown while warm or while idle and cold`, async ($, on) => {
     const { clock } = setup(on)
     await $.session.start({ surface, isInteractive: true, cwd: '/work' })
     const ui = await $.ui.mount({ ...SITE, surface } as any)
     const seen = async () => JSON.stringify(await ui.drawn())
-    expect(JSON.stringify(await ui.drawn())).toContain('cache cooldown')
-    expect(await seen()).toContain('1:00:00')
-    await clock.advance(30 * 60_000)
-    expect(await seen()).toContain('30:00')
-    await clock.advance(HOUR)
-    expect(await seen()).toContain('cache cold')
-    expect(await seen()).toContain('120k tokens to reload')
+    for (const wait of [0, 30 * 60_000, HOUR]) {
+      await clock.advance(wait)
+      expect(await seen()).not.toContain('cache')
+    }
   })
 
   test(`${surface}: the critter shows from a cold send until the model answers`, async ($, on) => {
@@ -72,12 +69,10 @@ test('nothing is drawn before there is anything to say', async ($, on) => {
   setup(on)
   const ui = await $.ui.mount({ ...SITE, surface: 'terminal' } as any)
   const seen = async () => JSON.stringify(await ui.drawn())
-  expect(await seen()).not.toContain('cache cooldown')
+  expect(await seen()).not.toContain('reloading cache')
 })
 
 test('the critter walks a short track on one line', () => {
   expect(walker(0)).not.toBe(walker(160))
   for (const ms of [0, 160, 1440, 5000]) expect(walker(ms).length).toBe(12)
-  expect(fmt(3_600_000)).toBe('1:00:00')
-  expect(fmt(65_000)).toBe('01:05')
 })

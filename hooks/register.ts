@@ -76,7 +76,7 @@ export const register: Register = (on, options) => {
   const remindStep = opt('remindStepTokens', 50_000)
   const trimOn = opt('trimOutput', true)
   const trimAbove = opt('trimAboveChars', 4000)
-  const bandOn = opt('countdown', true)
+  const bandOn = opt('reloadLine', true)
 
   if (bandOn) {
     on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -299,7 +299,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    // A reload keeps the session, so the countdown picks up where the engine has it.
+    // A mod reload keeps the session, so the engine's cache expiry is read again.
     if (bandOn) {
       try {
         await measure($)

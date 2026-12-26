@@ -12,7 +12,7 @@ It runs inside Claude Code. No proxy, no service, no telemetry, no runtime depen
 | **Warm handoff** | `/cache-saver:handoff` writes a handoff under 1,500 tokens. You are reminded at 100k context, then every 50k of growth. |
 | **Free fallback** | After each turn a script saves recent prompts, edited files and `git status`, in case you forget. |
 | **Fresh start** | `/clear`, then `/cache-saver:continue` loads only the latest handoff (or the fallback). |
-| **Cooldown row** | Above the prompt: how long the cache stays warm, in yellow. While a cold cache reloads, one small line with a walking pixel critter replaces it. Terminal and desktop app only. |
+| **Reload line** | While a cold cache reloads, one small line with a walking pixel critter shows above the prompt. Nothing is shown otherwise. Terminal and desktop app only. |
 | **Smaller output** | Long test, build and log output is shortened. Errors and exit codes stay. The full text is saved locally. |
 | **Stats** | `/cache-saver:stats`: cache reads, writes, uncached input, likely misses, biggest tool results. |
 | **Settings check** | `/cache-saver:check`: cache TTLs, idle compaction, MCP servers, CLAUDE.md size. It changes nothing. |
@@ -65,7 +65,7 @@ Set these in `/config`, or under `pluginConfigs["cache-saver"].options` in `~/.c
 | `guardTokens` | 50000 | A cold send is stopped only above this context size |
 | `remindAtTokens` | 100000 | First handoff reminder |
 | `remindStepTokens` | 50000 | Growth needed before the next reminder |
-| `countdown` | true | Show the cooldown row |
+| `reloadLine` | true | Show the line while a cold cache reloads |
 | `trimOutput` | true | Shorten noisy output |
 | `trimAboveChars` | 4000 | Output shorter than this is left alone |
 
@@ -88,8 +88,8 @@ Then delete any `.cache-saver/` folders.
 
 ## Limitations
 
-- **Where the row shows.** Mods draw in the `claude` terminal and the desktop app's Code tab. Under `claude -p`, the Agent SDK and apps built on it, the guard and the rest still run but nothing is drawn.
-- **The loading bar is not a progress bar.** Claude Code reports no progress for a reload, so the critter just goes round until the reply starts.
+- **Where the line shows.** Mods draw in the `claude` terminal and the desktop app's Code tab. Under `claude -p`, the Agent SDK and apps built on it, the guard and the rest still run but nothing is drawn.
+- **The line is not a progress bar.** Claude Code reports no progress for a reload, so the critter just goes round until the reply starts.
 - **"Probably expired" is an estimate.** It uses the expiry Claude Code reports, or idle time against the TTL. The server can drop a cache earlier. A model switch or changed tool list also misses, and the guard does not predict those.
 - **The block is once.** After you send again, it stays quiet until the next cold spell.
 - **Fails open.** If anything is missing or breaks, your prompt goes through and output stays whole.

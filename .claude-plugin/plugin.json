@@ -25,10 +25,10 @@
       "default": 50000,
       "min": 1000
     },
-    "countdown": {
+    "reloadLine": {
       "type": "boolean",
-      "title": "Cache cooldown row",
-      "description": "Show the countdown above the prompt, and the pixel critter while a cold cache reloads.",
+      "title": "Reload line",
+      "description": "Show a small walking critter above the prompt while a cold cache reloads.",
       "default": true
     },
     "trimOutput": {

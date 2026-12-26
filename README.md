@@ -40,7 +40,7 @@ Claude Code **2.1.287 or later** (mods). Built and tested on 2.1.358 on Windows.
 From GitHub, at the Claude Code prompt:
 
 ```
-/plugin install cache-saver --marketplace <owner>/cache-saver
+/plugin install cache-saver --marketplace dripplypiggy77/cache-saver
 ```
 
 From a local clone, for one session:

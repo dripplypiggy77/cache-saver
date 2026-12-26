@@ -4,6 +4,20 @@ A [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/overview) that 
 
 It runs inside Claude Code. No proxy, no service, no telemetry, no runtime dependencies, no keep-alive pings, and it never edits transcripts. Its hooks make no model calls.
 
+## The reload loader
+
+<img src="docs/loader.png" width="366" alt="A small dark panel with an orange pixel critter, the words 'reloading cache', '124k tokens, 2s' and a partly filled orange bar">
+
+When you come back to a session whose cache has expired, the next request has to read the whole conversation again. While that happens, this small loader shows you what you are waiting for:
+
+- **The pixel critter** walks on the spot.
+- **reloading cache**, with the size of the conversation and the seconds waited.
+- **The bar** fills and starts over. It is not a progress meter, because Claude Code reports no progress for a reload.
+
+It appears only during a cold reload. In T3 Code on Windows it floats above the typing bar, on the thread that is reloading; in the terminal and desktop app it is drawn above the prompt in a text version. It is only a display and saves no tokens itself.
+
+The picture is the Windows overlay drawn with sample numbers.
+
 ## What it does
 
 | Feature | How |
@@ -73,8 +87,6 @@ Set these in `/config`, or under `pluginConfigs["cache-saver"].options` in `~/.c
 The cache lifetime is Claude Code's own setting (`promptCacheTtl`), not one of these.
 
 ## T3 Code overlay (Windows)
-
-![The reload loader](docs/loader.png)
 
 T3 Code cannot show mod UI, so there the loader is a small click-through window (`overlay/overlay.ps1`) above the typing bar. Inside T3 Code the mod starts it with each session. It shows only while a cold cache reloads, with T3 Code in front and the reloading thread open (read from the app's page address), and it closes about a minute after T3 Code does. It reads signal files in `%LOCALAPPDATA%\cache-saver\loading\` and sends nothing.
 
